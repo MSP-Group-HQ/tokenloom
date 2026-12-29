@@ -1,0 +1,116 @@
+# TokenLoom
+
+Lightweight, open-source unified LLM gateway and analytics dashboard. Connect your official provider API keys and local model servers once, generate a single `sk-tl-...` unified key and OpenAI-compatible Base URL, and plug it into **OpenBot, OpenCode, Cursor, Cline**, or any OpenAI SDK client.
+
+- **License:** MIT ([LICENSE](./LICENSE), Sahil Patel)
+- **Repository:** [github.com/sahilpatel-xyz/tokenloom](https://github.com/sahilpatel-xyz/tokenloom)
+- **Default local port:** `3141` (`127.0.0.1:3141`, Base URL `http://localhost:3141/v1`)
+
+---
+
+## Honest Credential & Routing Boundaries
+
+- **Official APIs & local servers only:** TokenLoom connects exclusively via official provider API keys and local OpenAI-compatible endpoints (Ollama, LM Studio).
+- **Consumer chat plans are not API access:** ChatGPT Plus, Claude Pro, Gemini Advanced, and similar consumer web subscriptions do **not** include API credentials and cannot be used as API keys.
+- **No silent fallbacks on explicit models:** Requests targeting a specific `providerId/modelId` surface exact upstream status codes (`401`, `429`, etc.) with credentials redacted.
+- **No prompt/response payload storage:** Analytics and operational logs store token counts, latency, model IDs, and status codes only.
+
+---
+
+## Supported Providers & Tiers
+
+| Provider | Default Tier | Default Base URL | Notes |
+|---|---|---|---|
+| **Google (Gemini AI Studio)** | `free` | `https://generativelanguage.googleapis.com/v1beta/openai` | Rate-limited free tier & paid |
+| **Groq** | `free` | `https://api.groq.com/openai/v1` | Developer free tier & paid |
+| **OpenRouter** | `free` | `https://openrouter.ai/api/v1` | `:free` models & paid credits |
+| **Mistral** | `free` | `https://api.mistral.ai/v1` | Experiment free tier & paid |
+| **GitHub Models** | `free` | `https://models.inference.ai.azure.com` | PAT with `models:read` |
+| **Meta (Llama)** | `free` | `https://api.groq.com/openai/v1` | Served via Groq, Together, or Ollama |
+| **OpenAI (ChatGPT)** | `paid` | `https://api.openai.com/v1` | Official OpenAI Platform API key |
+| **Anthropic (Claude)** | `paid` | `https://api.anthropic.com/v1` | Translated to `/v1/messages` |
+| **xAI (Grok)** | `paid` | `https://api.x.ai/v1` | Official xAI Console API key |
+| **DeepSeek** | `paid` | `https://api.deepseek.com/v1` | Official DeepSeek API key |
+| **Ollama Local** | `local` | `http://localhost:11434/v1` | Local daemon (`ollama serve`) |
+| **LM Studio** | `local` | `http://localhost:1234/v1` | Local server on port `1234` |
+| **Custom OpenAI-Compatible** | configurable | user-defined | Any OpenAI-compatible `/v1` host |
+
+---
+
+## Quick Start (Local CLI)
+
+Requires **Node.js 20+**.
+
+```bash
+git clone https://github.com/sahilpatel-xyz/tokenloom.git
+cd tokenloom
+npm install
+npm run build
+node bin/tokenloom.js start
+```
+
+CLI options and commands:
+
+```bash
+# Start on custom port or host (defaults: --port 3141 --host 127.0.0.1)
+node bin/tokenloom.js start --port 3141 --host 127.0.0.1 --no-open
+
+# Inspect local store, providers, active unified keys, and usage totals
+node bin/tokenloom.js status
+```
+
+Data is stored locally in `~/.tokenloom/store.json` (atomic temp-file rename, `0600` file mode on POSIX). Unified keys (`sk-tl-...`) are shown once at creation/rotation and persisted only as SHA-256 hashes.
+
+---
+
+## Dual Runtime Modes
+
+| Mode | Trigger | Persistence | Gateway (`/v1/*`) |
+|---|---|---|---|
+| **Local Mode** | Default (`node bin/tokenloom.js start`) | `~/.tokenloom/store.json` | Full `/v1/models` & `/v1/chat/completions` (JSON + SSE) |
+| **Vercel Stateless Mode** | `VERCEL=1` or `TOKENLOOM_STATELESS=1` | Browser `localStorage` (BYOK) + Demo data | Disabled on server; use browser Playground or local CLI |
+
+---
+
+## Unified API Examples
+
+Replace `<your TokenLoom unified key>` with the `sk-tl-...` key generated on the **Unified API** page.
+
+### cURL
+
+```bash
+curl http://localhost:3141/v1/chat/completions \
+  -H "Authorization: Bearer <your TokenLoom unified key>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "groq/llama-3.3-70b-versatile",
+    "messages": [{"role": "user", "content": "Hello from TokenLoom"}]
+  }'
+```
+
+### Python (`openai` SDK)
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="http://localhost:3141/v1",
+    api_key="<your TokenLoom unified key>",
+)
+resp = client.chat.completions.create(
+    model="auto",
+    messages=[{"role": "user", "content": "Hello from TokenLoom"}],
+)
+print(resp.choices[0].message.content)
+```
+
+---
+
+## Development & Verification
+
+```bash
+npm run typecheck
+npm run lint
+npm run build
+npm test
+```
