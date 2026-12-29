@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# Next.js build & output
+.next/
+out/
+build/
+coverage/
+.test-dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment & secrets
+.env*
+
+# TokenLoom local store & runtime artifacts
+.tokenloom/
+store.json
+store.json.tmp*
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db

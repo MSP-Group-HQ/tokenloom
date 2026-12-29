@@ -1,0 +1,51 @@
+{
+  "name": "tokenloom",
+  "version": "0.1.0",
+  "description": "Lightweight, open-source unified LLM gateway and analytics dashboard.",
+  "license": "MIT",
+  "author": "Sahil Patel",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sahilpatel-xyz/tokenloom.git"
+  },
+  "homepage": "https://github.com/sahilpatel-xyz/tokenloom",
+  "private": false,
+  "bin": {
+    "tokenloom": "./bin/tokenloom.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "public/",
+    "next.config.ts",
+    "tsconfig.json",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "next dev -p 3141 -H 127.0.0.1",
+    "build": "next build",
+    "start": "next start -p 3141 -H 127.0.0.1",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "tsc -p tsconfig.test.json && node --test .test-dist/tests/*.test.js"
+  },
+  "dependencies": {
+    "lucide-react": "^0.511.0",
+    "next": "^15.3.3",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.3.1",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "eslint": "^9.26.0",
+    "eslint-config-next": "^15.3.3",
+    "typescript": "^5.8.3"
+  }
+}
