@@ -4,6 +4,7 @@ Lightweight, open-source unified LLM gateway and analytics dashboard. Connect yo
 
 - **License:** MIT ([LICENSE](./LICENSE), Sahil Patel)
 - **Repository:** [github.com/sahilpatel-xyz/tokenloom](https://github.com/sahilpatel-xyz/tokenloom)
+- **Live Demo (Vercel Stateless BYOK):** [tokenloom.vercel.app](https://tokenloom.vercel.app)
 - **Default local port:** `3141` (`127.0.0.1:3141`, Base URL `http://localhost:3141/v1`)
 
 ---
