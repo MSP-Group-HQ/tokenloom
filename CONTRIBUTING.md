@@ -24,7 +24,7 @@ Before opening a pull request, please keep these rules in mind:
 **Requirements:** Node.js `20+` and `npm`.
 
 ```bash
-git clone https://github.com/sahilpatel-xyz/tokenloom.git
+git clone https://github.com/MSP-Group-HQ/tokenloom.git
 cd tokenloom
 npm install
 ```
@@ -69,6 +69,6 @@ npm test
 
 ## Reporting Bugs or Suggesting Ideas
 
-- Check existing [GitHub Issues](https://github.com/sahilpatel-xyz/tokenloom/issues) first to avoid duplicates.
+- Check existing [GitHub Issues](https://github.com/MSP-Group-HQ/tokenloom/issues) first to avoid duplicates.
 - For security vulnerabilities, follow [SECURITY.md](./SECURITY.md) instead of opening a public issue.
 - Please keep all discussions constructive and respectful.
