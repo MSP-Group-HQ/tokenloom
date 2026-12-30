@@ -316,6 +316,29 @@ function mapAnthropicStopReason(reason: string | null | undefined): string {
   return 'stop';
 }
 
+/**
+ * Yield batches of SSE lines from an upstream body as they arrive. A final
+ * line that is not terminated by a newline (some upstreams close right after
+ * the last `data:` chunk) is yielded too, instead of being silently dropped.
+ */
+async function* readSseLineBatches(
+  upstreamBody: ReadableStream<Uint8Array>,
+): AsyncGenerator<string[]> {
+  const decoder = new TextDecoder();
+  const reader = upstreamBody.getReader();
+  let buffer = '';
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split(/\r?\n/);
+    buffer = lines.pop() ?? '';
+    yield lines;
+  }
+  buffer += decoder.decode();
+  if (buffer) yield [buffer.replace(/\r$/, '')];
+}
+
 function createAnthropicToOpenAIStream(params: {
   upstreamBody: ReadableStream<Uint8Array>;
   fullModelId: string;
@@ -323,10 +346,8 @@ function createAnthropicToOpenAIStream(params: {
   onComplete: (usage: { inputTokens: number; outputTokens: number }) => void;
 }): ReadableStream<Uint8Array> {
   const { upstreamBody, fullModelId, requestId, onComplete } = params;
-  const decoder = new TextDecoder();
   const encoder = new TextEncoder();
 
-  let buffer = '';
   let inputTokens = 0;
   let outputTokens = 0;
   let finished = false;
@@ -357,16 +378,8 @@ function createAnthropicToOpenAIStream(params: {
 
   return new ReadableStream<Uint8Array>({
     async start(controller) {
-      const reader = upstreamBody.getReader();
       try {
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-
-          const lines = buffer.split(/\r?\n/);
-          buffer = lines.pop() ?? '';
-
+        for await (const lines of readSseLineBatches(upstreamBody)) {
           for (const line of lines) {
             if (!line.startsWith('data:')) continue;
             const dataStr = line.slice(5).trim();
@@ -452,9 +465,7 @@ function createGeminiToOpenAIStream(params: {
   onComplete: (usage: { inputTokens: number; outputTokens: number }) => void;
 }): ReadableStream<Uint8Array> {
   const { upstreamBody, fullModelId, requestId, onComplete } = params;
-  const decoder = new TextDecoder();
   const encoder = new TextEncoder();
-  let buffer = '';
   let inputTokens = 0;
   let outputTokens = 0;
   let sentRole = false;
@@ -462,15 +473,8 @@ function createGeminiToOpenAIStream(params: {
 
   return new ReadableStream<Uint8Array>({
     async start(controller) {
-      const reader = upstreamBody.getReader();
       try {
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split(/\r?\n/);
-          buffer = lines.pop() ?? '';
-
+        for await (const lines of readSseLineBatches(upstreamBody)) {
           for (const line of lines) {
             if (!line.startsWith('data:')) continue;
             const raw = line.slice(5).trim();
@@ -547,23 +551,14 @@ function createOpenAIUsageTrackingStream(params: {
   onComplete: (usage: { inputTokens: number; outputTokens: number }) => void;
 }): ReadableStream<Uint8Array> {
   const { upstreamBody, fullModelId, onComplete } = params;
-  const decoder = new TextDecoder();
   const encoder = new TextEncoder();
-  let buffer = '';
   let inputTokens = 0;
   let outputTokens = 0;
 
   return new ReadableStream<Uint8Array>({
     async start(controller) {
-      const reader = upstreamBody.getReader();
       try {
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split(/\r?\n/);
-          buffer = lines.pop() ?? '';
-
+        for await (const lines of readSseLineBatches(upstreamBody)) {
           for (const line of lines) {
             if (!line.startsWith('data:')) {
               controller.enqueue(encoder.encode(`${line}\n`));

@@ -489,6 +489,121 @@ describe('TokenLoom upstream adapters with mock HTTP server', () => {
   });
 });
 
+describe('TokenLoom streaming adapters', () => {
+  it('does not drop a final SSE line that has no trailing newline', async () => {
+    const cases: Array<{
+      provider: ProviderConfig;
+      modelId: string;
+      payload: string;
+      expectInStream: string;
+    }> = [
+      {
+        provider: {
+          id: 'mock-openai',
+          type: 'custom',
+          name: 'Mock OpenAI',
+          tier: 'free',
+          baseUrl: 'http://127.0.0.1:9/v1',
+          apiKey: '',
+          enabled: true,
+          status: 'connected',
+          models: [],
+          createdAt: new Date().toISOString(),
+        },
+        modelId: 'mock-model-1',
+        // No trailing newline after the final (usage-bearing) chunk.
+        payload: `data: ${JSON.stringify({
+          id: 'chatcmpl_1',
+          object: 'chat.completion.chunk',
+          model: 'mock-model-1',
+          choices: [{ index: 0, delta: { content: 'tail' }, finish_reason: 'stop' }],
+          usage: { prompt_tokens: 12, completion_tokens: 4, total_tokens: 16 },
+        })}`,
+        expectInStream: 'tail',
+      },
+      {
+        provider: {
+          id: 'anthropic',
+          type: 'anthropic',
+          name: 'Anthropic',
+          tier: 'paid',
+          baseUrl: 'http://127.0.0.1:9/v1',
+          apiKey: '',
+          enabled: true,
+          status: 'connected',
+          models: [],
+          createdAt: new Date().toISOString(),
+        },
+        modelId: 'claude-sonnet-4-20250514',
+        payload:
+          `data: ${JSON.stringify({
+            type: 'message_start',
+            message: { usage: { input_tokens: 12, output_tokens: 1 } },
+          })}\n\n` +
+          `data: ${JSON.stringify({
+            type: 'message_delta',
+            delta: { stop_reason: 'end_turn' },
+            usage: { output_tokens: 4 },
+          })}`,
+        expectInStream: '"finish_reason":"stop"',
+      },
+      {
+        provider: {
+          id: 'gemini',
+          type: 'gemini',
+          name: 'Gemini',
+          tier: 'free',
+          baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+          apiKey: '',
+          enabled: true,
+          status: 'connected',
+          models: [],
+          createdAt: new Date().toISOString(),
+        },
+        modelId: 'gemini-2.5-flash',
+        payload: `data: ${JSON.stringify({
+          candidates: [
+            { content: { parts: [{ text: 'tail' }] }, finishReason: 'STOP' },
+          ],
+          usageMetadata: { promptTokenCount: 12, candidatesTokenCount: 4 },
+        })}`,
+        expectInStream: 'tail',
+      },
+    ];
+
+    for (const { provider, modelId, payload, expectInStream } of cases) {
+      let streamUsage = { inputTokens: 0, outputTokens: 0 };
+      const res = await executeChatCompletion({
+        provider,
+        modelId,
+        requestId: 'req_tail',
+        body: {
+          model: `${provider.id}/${modelId}`,
+          messages: [{ role: 'user', content: 'Hi' }],
+          stream: true,
+        },
+        onStreamUsage: (u) => {
+          streamUsage = u;
+        },
+        fetchFn: async () =>
+          new Response(payload, {
+            status: 200,
+            headers: { 'Content-Type': 'text/event-stream' },
+          }),
+      });
+      assert.equal(res.ok, true, provider.id);
+      assert.ok(res.stream, provider.id);
+      const collected = await new Response(res.stream).text();
+      assert.ok(
+        collected.includes(expectInStream),
+        `${provider.id}: final chunk missing from stream: ${collected}`,
+      );
+      assert.equal(streamUsage.inputTokens, 12, provider.id);
+      assert.equal(streamUsage.outputTokens, 4, provider.id);
+    }
+  });
+});
+
 describe('TokenLoom CLI status command', () => {
   it('runs bin/tokenloom.js status cleanly in local and stateless modes', () => {
     const cliPath = path.resolve(process.cwd(), 'bin', 'tokenloom.js');
