@@ -1,0 +1,56 @@
+name: Agent task
+description: Scoped task for an OpenBot team agent or contributor.
+title: "[Agent] "
+labels:
+  - agent:ready
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for scoped work. Do not include secrets, credentials, or private customer data.
+  - type: input
+    id: owner
+    attributes:
+      label: Assigned role or owner
+      description: Which role should pick this up (for example Research, Product, Design, Engineering, QA)?
+      placeholder: QA Reviewer
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or opportunity
+      description: What needs to change and why?
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: What is included, and what is explicitly out of scope?
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Observable outcomes that prove the task is complete.
+      placeholder: |
+        - [ ] Criterion 1
+        - [ ] Criterion 2
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification
+      description: How should QA verify this (commands, test cases, links, screenshots)?
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Approvals or constraints
+      description: Any action that needs Sahil's explicit approval before proceeding? Any deadlines, dependencies, or sensitive areas?
+    validations:
+      required: false
