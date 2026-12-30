@@ -8,7 +8,16 @@
   Lightweight, open-source unified LLM gateway and analytics dashboard.<br />
   <a href="https://tokenloom.vercel.app"><strong>Website & Interactive Demo</strong></a> ·
   <a href="#quick-start-local-cli"><strong>Install Locally</strong></a> ·
+  <a href="./CONTRIBUTING.md"><strong>Contributing</strong></a> ·
+  <a href="./SECURITY.md"><strong>Security</strong></a> ·
   <a href="./LICENSE"><strong>MIT License</strong></a>
+</p>
+
+<p align="center">
+  <a href="https://tokenloom.vercel.app"><img src="https://img.shields.io/badge/Live_Demo-tokenloom.vercel.app-06B6D4?style=flat-square" alt="Live Demo" /></a>
+  <a href="./CONTRIBUTING.md"><img src="https://img.shields.io/badge/Contributing-Welcome-10B981?style=flat-square" alt="Contributing Welcome" /></a>
+  <a href="./SECURITY.md"><img src="https://img.shields.io/badge/Security-Policy-4F46E5?style=flat-square" alt="Security Policy" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-9333EA?style=flat-square" alt="MIT License" /></a>
 </p>
 
 ---
@@ -128,3 +137,11 @@ npm run lint
 npm run build
 npm test
 ```
+
+---
+
+## Contributing & Security
+
+- **Contributing:** See [CONTRIBUTING.md](./CONTRIBUTING.md) for local dev setup, verification checks, and pull request guidelines.
+- **Security Policy:** See [SECURITY.md](./SECURITY.md) for vulnerability reporting instructions and TokenLoom's credential & storage boundaries.
+- **License:** [MIT](./LICENSE), Sahil Patel.
