@@ -25,7 +25,7 @@
 Connect your official provider API keys and local model servers once, generate a single `sk-tl-...` unified key and OpenAI-compatible Base URL, and plug it into **OpenBot, OpenCode, Cursor, Cline**, or any OpenAI SDK client.
 
 - **Website & Interactive Demo:** [tokenloom.vercel.app](https://tokenloom.vercel.app)
-- **Repository:** [github.com/MSP-Group-HQ/tokenloom](https://github.com/MSP-Group-HQ/tokenloom)
+- **Repository:** [github.com/sahilpatel-xyz/tokenloom](https://github.com/sahilpatel-xyz/tokenloom)
 - **License:** MIT ([LICENSE](./LICENSE), Sahil Patel)
 - **Default local port:** `3141` (`127.0.0.1:3141`, Base URL `http://localhost:3141/v1`)
 
@@ -65,7 +65,7 @@ Connect your official provider API keys and local model servers once, generate a
 Requires **Node.js 20+**.
 
 ```bash
-git clone https://github.com/MSP-Group-HQ/tokenloom.git
+git clone https://github.com/sahilpatel-xyz/tokenloom.git
 cd tokenloom
 npm install
 npm run build

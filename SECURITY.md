@@ -21,7 +21,7 @@ Security is a core design priority for **TokenLoom** because it handles official
 Please do **not** report undisclosed security vulnerabilities in public GitHub Issues.
 
 Instead, report vulnerabilities privately:
-1. Open the **Security** tab on [MSP-Group-HQ/tokenloom](https://github.com/MSP-Group-HQ/tokenloom/security) and select **Advisories** -> **Report a vulnerability** (if Private Vulnerability Reporting is enabled).
+1. Open the **Security** tab on [sahilpatel-xyz/tokenloom](https://github.com/sahilpatel-xyz/tokenloom/security) and select **Advisories** -> **Report a vulnerability** (if Private Vulnerability Reporting is enabled).
 2. If private advisories are unavailable, open a minimal issue asking for a private contact channel with **no exploit details or sensitive data**.
 
 When reporting, please include:
