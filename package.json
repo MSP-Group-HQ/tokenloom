@@ -6,9 +6,9 @@
   "author": "Sahil Patel",
   "repository": {
     "type": "git",
-    "url": "https://github.com/MSP-Group-HQ/tokenloom.git"
+    "url": "https://github.com/sahilpatel-xyz/tokenloom.git"
   },
-  "homepage": "https://github.com/MSP-Group-HQ/tokenloom",
+  "homepage": "https://github.com/sahilpatel-xyz/tokenloom",
   "private": false,
   "bin": {
     "tokenloom": "./bin/tokenloom.js"

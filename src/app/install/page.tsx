@@ -8,7 +8,7 @@ export default function InstallPage() {
   const { health } = useTokenLoom();
 
   const quickStartCmd =
-    'git clone https://github.com/MSP-Group-HQ/tokenloom.git && cd tokenloom && npm install && npm run build && node bin/tokenloom.js start';
+    'git clone https://github.com/sahilpatel-xyz/tokenloom.git && cd tokenloom && npm install && npm run build && node bin/tokenloom.js start';
   const localCliCommands = `# Start the local gateway on port 3141 (after building)
 node bin/tokenloom.js start --port 3141
 

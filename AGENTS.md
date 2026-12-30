@@ -1,6 +1,6 @@
 # Agent & Maintainer Workflow
 
-TokenLoom is maintained by [Sahil Patel](https://github.com/sahilpatel-xyz) with help from his OpenBot team and open-source contributors under the [MSP Group](https://github.com/MSP-Group-HQ) organization.
+TokenLoom is maintained by [Sahil Patel](https://github.com/sahilpatel-xyz) with help from his OpenBot team and open-source contributors.
 
 This guide explains how agents and humans move work from issue to merge without stepping on each other. Read [CONTRIBUTING.md](./CONTRIBUTING.md) for project principles, local setup, and required checks.
 
@@ -49,7 +49,7 @@ QA happens before work is shown to Sahil as ready. A reviewer checks:
 - No secrets, private paths, credentials, or personal data were added.
 - User-facing claims match real behavior; limitations are stated plainly.
 - UI changes include screenshots or a short recording at relevant viewport sizes when applicable.
-- Documentation stays consistent with behavior and the current repository location (`MSP-Group-HQ/tokenloom`).
+- Documentation stays consistent with behavior and the current repository location (`sahilpatel-xyz/tokenloom`).
 
 ## TokenLoom boundaries to preserve
 
