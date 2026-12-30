@@ -40,7 +40,7 @@ TokenLoom enforces the following defaults in local and hosted modes:
 - **Localhost binding by default:** `node bin/tokenloom.js start` binds to `127.0.0.1:3141`. Passing `--host 0.0.0.0` exposes the gateway on your local network and should only be used on trusted networks.
 - **Hashed unified keys:** Unified keys (`sk-tl-...`) are generated with `crypto.randomBytes`, displayed once upon creation or rotation, and stored only as SHA-256 hashes in `~/.tokenloom/store.json`.
 - **Restricted local store permissions:** `~/.tokenloom/store.json` is written atomically via temp-file rename using `0600` file permissions on POSIX systems.
-- **No prompt or completion payload storage:** Usage events and analytics store token counts, latency, model IDs, status codes, and timestamps only.
+- **No prompt or completion payload storage:** Usage events and operational request logs store metadata only (timestamps, provider/tier details, requested and resolved model IDs, token counts, latency, status codes, and redacted error summaries), never prompt text or model completions.
 - **Credential redaction:** Upstream error responses (`401`, `429`, etc.) surface status codes without silent cross-provider fallbacks and redact API credentials.
 - **Stateless hosted mode:** On Vercel (`VERCEL=1` or `TOKENLOOM_STATELESS=1`), TokenLoom does not read or write `~/.tokenloom/store.json`. Bring-your-own keys in the browser Playground stay in browser `localStorage`.
 - **Official APIs only:** TokenLoom does not scrape or extract session cookies from consumer web plans (ChatGPT Plus, Claude Pro, Gemini Advanced).

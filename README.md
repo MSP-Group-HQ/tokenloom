@@ -36,7 +36,7 @@ Connect your official provider API keys and local model servers once, generate a
 - **Official APIs & local servers only:** TokenLoom connects exclusively via official provider API keys and local OpenAI-compatible endpoints (Ollama, LM Studio).
 - **Consumer chat plans are not API access:** ChatGPT Plus, Claude Pro, Gemini Advanced, and similar consumer web subscriptions do **not** include API credentials and cannot be used as API keys.
 - **No silent fallbacks on explicit models:** Requests targeting a specific `providerId/modelId` surface exact upstream status codes (`401`, `429`, etc.) with credentials redacted.
-- **No prompt/response payload storage:** Analytics and operational logs store token counts, latency, model IDs, and status codes only.
+- **No prompt/response payload storage:** Analytics and operational logs store metadata only (timestamps, provider/tier info, requested and resolved model IDs, token counts, latency, status codes, and redacted error summaries), never prompt or completion text.
 
 ---
 
@@ -127,7 +127,7 @@ resp = client.chat.completions.create(
 print(resp.choices[0].message.content)
 ```
 
----
+--- 
 
 ## Development & Verification
 
