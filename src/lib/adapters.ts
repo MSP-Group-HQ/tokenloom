@@ -49,7 +49,7 @@ function buildAuthHeaders(provider: ProviderConfig): Record<string, string> {
     headers['Authorization'] = `Bearer ${provider.apiKey}`;
   }
   if (provider.type === 'openrouter') {
-    headers['HTTP-Referer'] = 'https://github.com/sahilpatel-xyz/tokenloom';
+    headers['HTTP-Referer'] = 'https://github.com/MSP-Group-HQ/tokenloom';
     headers['X-Title'] = 'TokenLoom';
   }
   return headers;
