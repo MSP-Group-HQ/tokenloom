@@ -1,10 +1,23 @@
-# TokenLoom
+<p align="center">
+  <img src="https://tokenloom.vercel.app/brand/logo.png" alt="TokenLoom" width="220" />
+</p>
 
-Lightweight, open-source unified LLM gateway and analytics dashboard. Connect your official provider API keys and local model servers once, generate a single `sk-tl-...` unified key and OpenAI-compatible Base URL, and plug it into **OpenBot, OpenCode, Cursor, Cline**, or any OpenAI SDK client.
+<h1 align="center">TokenLoom</h1>
 
-- **License:** MIT ([LICENSE](./LICENSE), Sahil Patel)
+<p align="center">
+  Lightweight, open-source unified LLM gateway and analytics dashboard.<br />
+  <a href="https://tokenloom.vercel.app"><strong>Website & Interactive Demo</strong></a> ·
+  <a href="#quick-start-local-cli"><strong>Install Locally</strong></a> ·
+  <a href="./LICENSE"><strong>MIT License</strong></a>
+</p>
+
+---
+
+Connect your official provider API keys and local model servers once, generate a single `sk-tl-...` unified key and OpenAI-compatible Base URL, and plug it into **OpenBot, OpenCode, Cursor, Cline**, or any OpenAI SDK client.
+
+- **Website & Interactive Demo:** [tokenloom.vercel.app](https://tokenloom.vercel.app)
 - **Repository:** [github.com/sahilpatel-xyz/tokenloom](https://github.com/sahilpatel-xyz/tokenloom)
-- **Live Demo (Vercel Stateless BYOK):** [tokenloom.vercel.app](https://tokenloom.vercel.app)
+- **License:** MIT ([LICENSE](./LICENSE), Sahil Patel)
 - **Default local port:** `3141` (`127.0.0.1:3141`, Base URL `http://localhost:3141/v1`)
 
 ---
