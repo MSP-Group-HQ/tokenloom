@@ -5,7 +5,11 @@ import {
   type ChatCompletionRequest,
 } from './adapters';
 import { verifyApiKeyHash } from './crypto';
-import { resolveRoutingCandidates } from './routing';
+import {
+  parseModelIdentifier,
+  prioritizeCandidatesWithCooldowns,
+  resolveRoutingCandidates,
+} from './routing';
 import { isStatelessMode } from './runtime';
 import { readStore, recordUsageAndLog, updateStore } from './store';
 import type { ApiKeyRecord, DiscoveredModel, ProviderConfig, RoutingStrategy } from './types';
@@ -16,10 +20,27 @@ interface ModelsCacheEntry {
 }
 
 const MODELS_CACHE_TTL_MS = 5 * 60 * 1000;
+export const ROUTE_COOLDOWN_MS = 60 * 1000;
 let modelsCache: ModelsCacheEntry | null = null;
+const routeCooldowns = new Map<string, number>();
 
 export function invalidateModelsCache(): void {
   modelsCache = null;
+}
+
+/** Clear in-memory auto-route cooldowns (used by tests). */
+export function clearRouteCooldowns(): void {
+  routeCooldowns.clear();
+}
+
+export function getRouteCooldownUntil(fullId: string, now = Date.now()): number | null {
+  const until = routeCooldowns.get(fullId);
+  if (typeof until !== 'number') return null;
+  if (until <= now) {
+    routeCooldowns.delete(fullId);
+    return null;
+  }
+  return until;
 }
 
 export function authenticateGatewayRequest(authHeader: string | null): ApiKeyRecord | null {
@@ -137,6 +158,18 @@ export async function runUnifiedChatCompletion(params: {
     };
   }
 
+  const isAutoRoute = parseModelIdentifier(body.model, providers).isAuto;
+  let candidates = decision.candidates;
+  if (isAutoRoute) {
+    const now = Date.now();
+    const activeCooldowns: Record<string, number> = {};
+    for (const [fullId, until] of routeCooldowns) {
+      if (until > now) activeCooldowns[fullId] = until;
+      else routeCooldowns.delete(fullId);
+    }
+    candidates = prioritizeCandidatesWithCooldowns(candidates, activeCooldowns, now);
+  }
+
   let lastFailure: {
     statusCode: number;
     errorSummary: string;
@@ -144,7 +177,7 @@ export async function runUnifiedChatCompletion(params: {
     latencyMs: number;
   } | null = null;
 
-  for (const candidate of decision.candidates) {
+  for (const candidate of candidates) {
     const result = await executeChatCompletion({
       provider: candidate.provider,
       modelId: candidate.modelId,
@@ -185,6 +218,7 @@ export async function runUnifiedChatCompletion(params: {
     });
 
     if (result.ok) {
+      if (isAutoRoute) routeCooldowns.delete(candidate.fullId);
       if (!result.stream && persistTelemetry) {
         const ts = new Date().toISOString();
         recordUsageAndLog(
@@ -240,8 +274,12 @@ export async function runUnifiedChatCompletion(params: {
       latencyMs: result.latencyMs,
     };
 
-    // Only retry next candidate when routing automatically under free-first/cost-saver
-    if (decision.candidates.length === 1) {
+    if (isAutoRoute && result.statusCode === 429) {
+      routeCooldowns.set(candidate.fullId, Date.now() + ROUTE_COOLDOWN_MS);
+    }
+
+    // Only retry the next candidate when routing automatically under free-first/cost-saver
+    if (!isAutoRoute || decision.candidates.length === 1) {
       break;
     }
   }

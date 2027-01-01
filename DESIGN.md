@@ -20,31 +20,51 @@ TokenLoom is a developer-first control plane for bringing multiple model provide
 
 Use a persistent left sidebar on desktop and a compact top bar with a navigation drawer on narrow screens.
 
-1. **Overview** — live/demo status, usage summary, trends, provider breakdown, peak usage.
-2. **Providers** — provider connections, custom OpenAI-compatible providers, model discovery.
-3. **Unified API** — unified key, base URL, model catalog, routing policy, client setup snippets.
-4. **Playground & Logs** — request composer, response, latency and token details, recent request history.
-5. **Install & About** — local setup, source/repository actions, credential explanation and troubleshooting.
+Sidebar groups: **Workspace** (Overview, Models, Providers, Unified API, Playground & Logs) and **Setup** (Install locally). A top breadcrumb shows `Workspace / <current page>`.
 
-Persistent header elements: workspace/environment name, **Demo** or **Live** indicator, service health, and profile/settings menu. For local use, show `Local · localhost:3000` as the environment label. On hosted deployments, show the configured deployment hostname without implying that it is local.
+1. **Overview** — welcome header with demo/live status and export/send actions, four KPI cards, usage chart and recent requests side by side, connected provider tiles with real logos, and a sortable provider usage table.
+2. **Models** — catalog summary KPIs, free-first routing explanation, and a filterable model catalog (`All / Free / Paid / Local`, provider, search) with capability chips and copyable `providerId/modelId` IDs.
+3. **Providers** — provider connections, custom OpenAI-compatible providers, model discovery.
+4. **Unified API** — unified key, base URL, model catalog, routing policy, client setup snippets.
+5. **Playground & Logs** — request composer, response, latency and token details, recent request history.
+6. **Install & About** — local setup, supported providers, source/repository actions, credential explanation and troubleshooting.
+
+Persistent header elements: workspace/environment name, **Demo** or **Live** indicator, service health, theme toggle, and data-mode segmented control. For local use, show `Local · localhost:3000` as the environment label. On hosted deployments, show the configured deployment hostname without implying that it is local.
+
+The sidebar may collapse to an icon rail on desktop; on narrow screens it becomes a slide-in drawer opened from the top bar.
+
+### Visual language and logo attribution
+
+The dashboard uses a clean light SaaS canvas with white cards, thin `--border` outlines, rounded 10–12px radii, icon tiles for KPIs, and a restrained accent color. Dark mode uses the same structure with `--surface-raised` logo tiles and light brand colors for monochrome marks. Provider marks live in `public/providers/*.svg`, sourced from [lobehub/lobe-icons](https://github.com/lobehub/lobe-icons) (MIT License), and remain trademarks of their respective owners.
 
 ## Screen specifications
 
 ### 1. Overview and live usage dashboard
 
-**Page heading:** `Overview`  
-**Supporting line:** `See provider health, token use, and routing activity in one place.`
+**Page heading:** `Welcome back!`
 
-Top row: four KPI cards, equal width at desktop, two columns on tablet, one column on small mobile.
+**Supporting line:** `Here's what's happening across your AI providers today.` plus a visible `Demo data` / live status row.
+
+Top row: four KPI cards with colored icon tiles, equal width at desktop, two columns on tablet, one column on small mobile.
 
 - **Connected providers** — count of providers with a successful connection check; include `of N configured` as supporting text.
 - **Tokens used** — selected period total, formatted in M/K units; label the period and include an exact number in the accessible description/tooltip.
-- **Free vs paid** — stacked proportion and separate token totals; do not imply cost from token count alone. If cost data is unavailable, say `Token share` rather than `Spend`.
-- **Peak usage** — busiest hour and provider for the selected period; if no requests exist, show `No peak yet`.
+- **Requests** — selected period request count with error count and peak hour.
+- **Free token share** — stacked token-share bar (Free / Paid / Local) with separate totals; do not imply cost from token count alone. Say `Token share` rather than `Spend`.
 
-Below: a large usage chart with Hourly/Daily toggle and period selector. Default to the most useful available period and visibly label the timezone. Use a stacked series by provider when there are few providers; allow legend toggles and offer an unstacked total view. If usage is absent, render a calm empty state with a `Send a test request` action.
+Below: a two-column dashboard row with a large smooth dual-axis usage chart (solid Tokens line + soft area on the left axis, dashed Requests line on the right axis) and a **Recent requests** card with search. The chart supports `24h`, `7d`, `30d`, and `all` ranges, visibly labels the timezone, shows honest empty/loading states, and supports pointer + keyboard inspection. If usage is absent, render a calm empty state with a `Send a test request` action.
 
-Add a **Provider usage** table with provider, type badge, tokens, requests, peak time, and connection state. Sortable columns should announce sort state. On mobile, use provider rows/cards with the same fields, not a horizontally clipped desktop table.
+Below the chart row: **Connected providers** tiles showing logo, name, provider ID, plan badge, requests, tokens, average latency, connection state, and a configure action. Provider names may wrap to two lines rather than truncating.
+
+Add a **Provider usage details** table with provider/logo, plan, tokens, requests/errors, peak time, and connection state. Sortable columns should announce sort state. On mobile, use provider cards with the same fields, not a horizontally clipped desktop table.
+
+### 1a. Models catalog
+
+**Page heading:** `Models`
+
+**Supporting line:** `Browse models from your connected providers with plan tier, context size, and available capability metadata.`
+
+Four summary KPI cards, a free-first routing callout (Free → Local → Paid order, 60-second rate-limit cooldown, no silent explicit fallback), then a searchable catalog with plan segmented filter (`All`, `Free`, `Paid`, `Local`) and provider select. Each model row/card shows model ID, full `providerId/modelId`, provider logo + name, plan badge, context window and max output when reported, capability chips (Tools, Reasoning, Vision, Open weights) only when metadata says so, and a copy-ID button. Show honest empty states for no models and no filter matches.
 
 Demo and live must be visually distinct. Demo mode banner copy: `Demo data · These values are examples and do not reflect provider activity.` Live mode copy: `Live data · Usage reflects requests recorded by this TokenLoom instance.` If telemetry is delayed or unavailable, state `Last updated [time]` or `Usage unavailable` rather than silently presenting stale values.
 
@@ -53,7 +73,7 @@ Demo and live must be visually distinct. Demo mode banner copy: `Demo data · Th
 **Page heading:** `Providers`  
 **Supporting line:** `Connect provider API credentials and discover available models.`
 
-Provider card grid: 3 columns on wide screens, 2 on tablet, 1 on mobile. Cards include provider name and recognizable text mark, connection state, plan type, base URL, key field, `Test connection`, discovered models, and last test result. Support these entries:
+Provider card grid: 3 columns on wide screens, 2 on tablet, 1 on mobile. Cards include provider name and real provider logo (local SVG masked in brand color, initials fallback for custom providers), connection state, plan type, base URL, key field, `Test connection`, discovered models, and last test result. Support these entries:
 
 - OpenAI (ChatGPT)
 - Anthropic (Claude)

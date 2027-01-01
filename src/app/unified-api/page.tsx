@@ -9,6 +9,7 @@ import {
   CopyButton,
   PlanBadge,
 } from '@/components/StatusPrimitives';
+import { ProviderLogo } from '@/components/ProviderLogo';
 import { useTokenLoom } from '@/components/TokenLoomContext';
 import type { RoutingStrategy, SanitizedApiKey } from '@/lib/types';
 
@@ -137,11 +138,11 @@ resp = client.chat.completions.create(
 
   const routingDescription: Record<RoutingStrategy, string> = {
     'free-first':
-      'Free-first fallback tries eligible Free-tier models first, then Local, then Paid models if earlier tiers are unavailable.',
+      'Free-first fallback tries eligible Free-tier models first, then Local, then Paid models if earlier tiers are unavailable. If an auto-routed model returns HTTP 429, it cools down for 60 seconds before being retried.',
     'cost-saver':
-      'Cost saver prefers the lowest configured cost among eligible models; when provider pricing metadata is absent, TokenLoom orders by tier without claiming an exact cheapest price.',
+      'Cost saver prefers the lowest configured cost among eligible models; when provider pricing metadata is absent, TokenLoom orders by tier without claiming an exact cheapest price. Rate-limited auto routes cool down for 60 seconds.',
     manual: manualModel
-      ? `Manual model always routes auto requests to ${manualModel}.`
+      ? `Manual model always routes auto requests to ${manualModel}; explicit providerId/modelId requests still go directly to the requested target.`
       : 'Manual model requires picking a specific model below.',
   };
 
@@ -417,6 +418,9 @@ resp = client.chat.completions.create(
               Requests using <code>auto</code> select candidates using your active policy above and record the chosen provider/model in request logs.
             </li>
             <li>
+              When an auto-routed candidate is rate-limited (HTTP 429), TokenLoom moves it to the back of the automatic fallback order for 60 seconds so healthy alternatives are tried first. Explicit model requests are never reordered or cooled down.
+            </li>
+            <li>
               Disabled providers and unavailable models are excluded from routing.
             </li>
           </ul>
@@ -443,15 +447,20 @@ resp = client.chat.completions.create(
               Aggregated from connected providers.
             </p>
           </div>
-          <input
-            type="search"
-            className="tl-input"
-            style={{ maxWidth: 280 }}
-            aria-label="Search model catalog"
-            placeholder="Search models…"
-            value={catalogSearch}
-            onChange={(e) => setCatalogSearch(e.target.value)}
-          />
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <input
+              type="search"
+              className="tl-input"
+              style={{ width: 240, maxWidth: '100%' }}
+              aria-label="Search model catalog"
+              placeholder="Search models…"
+              value={catalogSearch}
+              onChange={(e) => setCatalogSearch(e.target.value)}
+            />
+            <Link href="/models" className="tl-btn tl-btn-secondary tl-btn-sm">
+              <span>Open Models page</span>
+            </Link>
+          </div>
         </div>
 
         {filteredModels.length === 0 ? (
@@ -481,7 +490,16 @@ resp = client.chat.completions.create(
                 {filteredModels.slice(0, 80).map((m) => (
                   <tr key={m.fullId}>
                     <td className="mono">{m.fullId}</td>
-                    <td>{m.providerName}</td>
+                    <td>
+                      <div className="tl-provider-cell">
+                        <ProviderLogo
+                          providerId={m.providerId}
+                          name={m.providerName}
+                          size={24}
+                        />
+                        <span>{m.providerName}</span>
+                      </div>
+                    </td>
                     <td>
                       <PlanBadge tier={m.tier} />
                     </td>

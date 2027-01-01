@@ -19,6 +19,29 @@ export interface RoutingDecision {
   pricingAvailable: boolean;
 }
 
+/**
+ * Push candidates that are cooling down after a rate-limit response to the end
+ * of an automatic fallback chain. If every candidate is cooling down, the one
+ * closest to recovery is tried first. Explicit model requests never call this.
+ */
+export function prioritizeCandidatesWithCooldowns(
+  candidates: RoutingCandidate[],
+  cooldowns: Record<string, number>,
+  now = Date.now(),
+): RoutingCandidate[] {
+  const ready: RoutingCandidate[] = [];
+  const cooling: RoutingCandidate[] = [];
+  for (const candidate of candidates) {
+    const until = cooldowns[candidate.fullId];
+    if (typeof until === 'number' && until > now) cooling.push(candidate);
+    else ready.push(candidate);
+  }
+  cooling.sort(
+    (a, b) => (cooldowns[a.fullId] ?? 0) - (cooldowns[b.fullId] ?? 0),
+  );
+  return [...ready, ...cooling];
+}
+
 const TIER_PRIORITY_FREE_FIRST: Record<PlanTier, number> = {
   free: 0,
   local: 1,

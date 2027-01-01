@@ -291,6 +291,34 @@ export function computeAnalytics(params: {
   ).length;
   const enabledCount = store.providers.filter((p) => p.enabled).length;
 
+  let dailySeries = Array.from(dailyMap.values()).sort((a, b) =>
+    a.date.localeCompare(b.date),
+  );
+  if (range === '7d' || range === '30d') {
+    const dayCount = range === '7d' ? 7 : 30;
+    const calendarKeys: string[] = [];
+    for (let daysBack = dayCount - 1; daysBack >= 0; daysBack--) {
+      const key = getDateKeyInTimezone(
+        new Date(now.getTime() - daysBack * 24 * 60 * 60 * 1000).toISOString(),
+        timezone,
+      );
+      calendarKeys.push(key);
+    }
+    const firstCalendarKey = calendarKeys[0];
+    const leadingPartial = dailySeries.filter((d) => d.date < firstCalendarKey);
+    const filled = calendarKeys.map(
+      (date) =>
+        dailyMap.get(date) ?? {
+          date,
+          requests: 0,
+          totalTokens: 0,
+          byProviderTokens: {},
+          byProviderRequests: {},
+        },
+    );
+    dailySeries = [...leadingPartial, ...filled];
+  }
+
   return {
     mode,
     isDemo,
@@ -314,6 +342,6 @@ export function computeAnalytics(params: {
     byProvider,
     hourlyByProvider,
     hourlyTokensByProvider,
-    dailySeries: Array.from(dailyMap.values()).sort((a, b) => a.date.localeCompare(b.date)),
+    dailySeries,
   };
 }

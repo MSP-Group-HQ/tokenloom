@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { AlertCircle, Loader2, Play, RotateCcw } from 'lucide-react';
 import { CopyButton, PlanBadge } from '@/components/StatusPrimitives';
+import { ProviderLogo } from '@/components/ProviderLogo';
 import { useTokenLoom } from '@/components/TokenLoomContext';
 import type { RequestLogEntry } from '@/lib/types';
 
@@ -49,6 +50,14 @@ export default function PlaygroundPage() {
   const models = useMemo(() => providers.flatMap((p) => p.models ?? []), [providers]);
 
   const [selectedModel, setSelectedModel] = useState('auto');
+  const selectedModelInfo = useMemo(
+    () => (selectedModel === 'auto' ? null : models.find((m) => m.fullId === selectedModel) ?? null),
+    [models, selectedModel],
+  );
+  const enabledProviders = useMemo(
+    () => providers.filter((p) => p.enabled),
+    [providers],
+  );
   const [systemPrompt, setSystemPrompt] = useState('You are a concise, helpful assistant.');
   const [userMessage, setUserMessage] = useState('');
   const [temperature, setTemperature] = useState('0.2');
@@ -192,6 +201,47 @@ export default function PlaygroundPage() {
                 </option>
               ))}
             </select>
+
+            <div className="tl-target-preview">
+              {selectedModelInfo ? (
+                <>
+                  <ProviderLogo
+                    providerId={selectedModelInfo.providerId}
+                    name={selectedModelInfo.providerName}
+                    size={30}
+                  />
+                  <div className="tl-target-preview-copy">
+                    <div className="tl-target-preview-title">{selectedModelInfo.providerName}</div>
+                    <div className="tl-meta mono">{selectedModelInfo.fullId}</div>
+                  </div>
+                  <PlanBadge tier={selectedModelInfo.tier} />
+                </>
+              ) : (
+                <>
+                  <div className="tl-logo-stack" aria-hidden="true">
+                    {enabledProviders.slice(0, 4).map((provider) => (
+                      <ProviderLogo
+                        key={provider.id}
+                        providerId={provider.id}
+                        providerType={provider.type}
+                        name={provider.name}
+                        size={26}
+                        className="tl-logo-stacked"
+                      />
+                    ))}
+                  </div>
+                  <div className="tl-target-preview-copy">
+                    <div className="tl-target-preview-title">
+                      Auto routing · {routingStrategy}
+                    </div>
+                    <div className="tl-meta">
+                      Free models first, then local and paid fallbacks. Explicit model picks never
+                      fall back silently.
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
 
           <div className="tl-field">
@@ -275,9 +325,19 @@ export default function PlaygroundPage() {
 
           {!sending && result && result.ok && (
             <>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <div className="tl-response-source">
+                <ProviderLogo
+                  providerId={result.providerId}
+                  name={result.providerName}
+                  size={34}
+                />
+                <div className="tl-target-preview-copy">
+                  <div className="tl-target-preview-title">{result.providerName}</div>
+                  <div className="tl-meta mono">{result.resolvedModel}</div>
+                </div>
                 <PlanBadge tier={result.tier} />
-                <span className="tl-badge tl-badge-neutral mono">{result.resolvedModel}</span>
+              </div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                 <span className="tl-badge tl-badge-neutral mono">{result.latencyMs} ms</span>
                 <span className="tl-badge tl-badge-neutral mono">
                   {result.totalTokens} tokens ({result.inputTokens} in / {result.outputTokens} out)
@@ -395,8 +455,17 @@ export default function PlaygroundPage() {
                       <td className="tl-meta">{new Date(log.ts).toLocaleTimeString()}</td>
                       <td className="mono">{log.requestedModel}</td>
                       <td>
-                        <div className="mono">{log.resolvedModel}</div>
-                        <div className="tl-meta">{log.providerName}</div>
+                        <div className="tl-provider-cell">
+                          <ProviderLogo
+                            providerId={log.providerId}
+                            name={log.providerName}
+                            size={26}
+                          />
+                          <div>
+                            <div className="mono">{log.resolvedModel}</div>
+                            <div className="tl-meta">{log.providerName}</div>
+                          </div>
+                        </div>
                       </td>
                       <td>
                         <span
@@ -424,10 +493,20 @@ export default function PlaygroundPage() {
                   style={{ textAlign: 'left', cursor: 'pointer' }}
                   onClick={() => setSelectedLog(log)}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                    <span className="mono" style={{ fontWeight: 600 }}>
-                      {log.resolvedModel}
-                    </span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
+                    <div className="tl-provider-cell" style={{ alignItems: 'flex-start' }}>
+                      <ProviderLogo
+                        providerId={log.providerId}
+                        name={log.providerName}
+                        size={26}
+                      />
+                      <div>
+                        <div className="mono" style={{ fontWeight: 600 }}>
+                          {log.resolvedModel}
+                        </div>
+                        <div className="tl-meta">{log.providerName}</div>
+                      </div>
+                    </div>
                     <span
                       className={`tl-badge ${
                         log.status === 'success' ? 'tl-badge-success' : 'tl-badge-danger'
@@ -460,9 +539,16 @@ export default function PlaygroundPage() {
                 Close
               </button>
             </div>
-            <div className="tl-meta" style={{ marginTop: 6 }}>
-              Requested: <code>{selectedLog.requestedModel}</code> → Resolved:{' '}
-              <code>{selectedLog.resolvedModel}</code> ({selectedLog.providerName}, {selectedLog.tier})
+            <div className="tl-provider-cell" style={{ marginTop: 8 }}>
+              <ProviderLogo
+                providerId={selectedLog.providerId}
+                name={selectedLog.providerName}
+                size={26}
+              />
+              <div className="tl-meta">
+                Requested: <code>{selectedLog.requestedModel}</code> → Resolved:{' '}
+                <code>{selectedLog.resolvedModel}</code> ({selectedLog.providerName}, {selectedLog.tier})
+              </div>
             </div>
             <div className="tl-meta" style={{ marginTop: 4 }}>
               Tokens: {selectedLog.inputTokens} in / {selectedLog.outputTokens} out ({selectedLog.totalTokens} total) ·

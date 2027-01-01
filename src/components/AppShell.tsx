@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   Activity,
+  Boxes,
   ChevronLeft,
   ChevronRight,
   KeyRound,
@@ -18,13 +19,54 @@ import {
 } from 'lucide-react';
 import { useTokenLoom } from './TokenLoomContext';
 
-const NAV_ITEMS = [
-  { href: '/', label: 'Overview', icon: LayoutDashboard },
-  { href: '/providers', label: 'Providers', icon: PlugZap },
-  { href: '/unified-api', label: 'Unified API', icon: KeyRound },
-  { href: '/playground', label: 'Playground & Logs', icon: Activity },
-  { href: '/install', label: 'Install locally', icon: Terminal },
+const NAV_GROUPS = [
+  {
+    label: 'Workspace',
+    items: [
+      { href: '/', label: 'Overview', icon: LayoutDashboard },
+      { href: '/models', label: 'Models', icon: Boxes },
+      { href: '/providers', label: 'Providers', icon: PlugZap },
+      { href: '/unified-api', label: 'Unified API', icon: KeyRound },
+      { href: '/playground', label: 'Playground & Logs', icon: Activity },
+    ],
+  },
+  {
+    label: 'Setup',
+    items: [{ href: '/install', label: 'Install locally', icon: Terminal }],
+  },
 ];
+
+const FLAT_NAV_ITEMS = NAV_GROUPS.flatMap((group) => group.items);
+
+function isActivePath(pathname: string, href: string): boolean {
+  if (href === '/') return pathname === '/';
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function BrandMark({ collapsed = false }: { collapsed?: boolean }) {
+  return (
+    <Link href="/" className="tl-brand-mark" title="TokenLoom">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/logo.svg" alt="" width={30} height={30} className="tl-brand-logo" />
+      {!collapsed && <span>TokenLoom</span>}
+    </Link>
+  );
+}
+
+function SidebarCard() {
+  return (
+    <div className="tl-sidebar-card">
+      <div className="tl-sidebar-card-icon" aria-hidden="true">
+        <Terminal size={15} />
+      </div>
+      <div className="tl-sidebar-card-title">Run TokenLoom locally</div>
+      <p>Unlock unified gateway keys and localhost model providers.</p>
+      <Link href="/install" className="tl-btn tl-btn-primary tl-btn-sm">
+        Setup guide
+      </Link>
+    </div>
+  );
+}
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -54,9 +96,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [drawerOpen]);
 
-  const envLabel = isStateless
-    ? `Hosted · ${hostLabel}`
-    : `Local · ${hostLabel}`;
+  const envLabel = isStateless ? `Hosted · ${hostLabel}` : `Local · ${hostLabel}`;
+  const currentPage =
+    FLAT_NAV_ITEMS.find((item) => isActivePath(pathname, item.href))?.label ?? 'Overview';
 
   return (
     <div className="tl-shell">
@@ -65,16 +107,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         aria-label="Primary navigation"
       >
         <div className="tl-brand">
-          <Link href="/" className="tl-brand-mark" title="TokenLoom">
-            <span className="tl-brand-glyph" aria-hidden="true">
-              TL
-            </span>
-            {!collapsed && <span>TokenLoom</span>}
-          </Link>
+          <BrandMark collapsed={collapsed} />
           <button
             type="button"
             className="tl-btn tl-btn-quiet tl-btn-sm"
-            onClick={() => setCollapsed((c) => !c)}
+            onClick={() => setCollapsed((value) => !value)}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
@@ -82,28 +119,37 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </button>
         </div>
 
-        <nav className="tl-nav">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`tl-nav-link${active ? ' active' : ''}`}
-                title={collapsed ? item.label : undefined}
-                aria-current={active ? 'page' : undefined}
-              >
-                <Icon size={17} aria-hidden="true" />
-                {!collapsed && <span>{item.label}</span>}
-              </Link>
-            );
-          })}
+        <nav className="tl-nav" aria-label="Workspace">
+          {NAV_GROUPS.map((group) => (
+            <div className="tl-nav-group" key={group.label}>
+              {!collapsed && <div className="tl-nav-group-label">{group.label}</div>}
+              <div className="tl-nav-group-items">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const active = isActivePath(pathname, item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={`tl-nav-link${active ? ' active' : ''}`}
+                      title={collapsed ? item.label : undefined}
+                      aria-current={active ? 'page' : undefined}
+                    >
+                      <Icon size={17} aria-hidden="true" />
+                      {!collapsed && <span>{item.label}</span>}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
 
+        {!collapsed && <SidebarCard />}
+
         {!collapsed && (
-          <div className="tl-meta" style={{ padding: '8px 6px', borderTop: '1px solid var(--border)' }}>
-            <div>v{health?.version || '0.1.0'} · MIT Open Source</div>
+          <div className="tl-sidebar-version">
+            v{health?.version || '0.1.0'} · MIT Open Source
           </div>
         )}
       </aside>
@@ -120,7 +166,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Menu size={16} aria-hidden="true" />
               <span>Menu</span>
             </button>
-            <span className="tl-badge tl-badge-neutral mono" title="Active environment host">
+            <div className="tl-topbar-crumb">
+              <LayoutDashboard size={15} aria-hidden="true" />
+              <span className="tl-crumb-root">Workspace</span>
+              <span className="tl-crumb-sep" aria-hidden="true">
+                /
+              </span>
+              <span className="tl-crumb-current">{currentPage}</span>
+            </div>
+          </div>
+
+          <div className="tl-topbar-right">
+            <span
+              className="tl-badge tl-badge-neutral mono tl-topbar-env"
+              title="Active environment host"
+            >
               {envLabel}
             </span>
             {isDemo ? (
@@ -130,12 +190,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {isStateless ? 'Live · Browser BYOK' : 'Live data'}
               </span>
             )}
-            <span className="tl-badge tl-badge-neutral">
-              {health?.ok ? 'Service healthy' : 'Checking health…'}
+            <span className="tl-badge tl-badge-neutral tl-topbar-health">
+              {health?.ok ? 'Healthy' : 'Checking…'}
             </span>
-          </div>
 
-          <div className="tl-topbar-right">
             <div className="tl-segmented" role="group" aria-label="Data mode">
               <button
                 type="button"
@@ -160,8 +218,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={toggleTheme}
               aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
             >
-              {theme === 'light' ? <Moon size={14} aria-hidden="true" /> : <Sun size={14} aria-hidden="true" />}
-              <span>{theme === 'light' ? 'Dark' : 'Light'}</span>
+              {theme === 'light' ? (
+                <Moon size={14} aria-hidden="true" />
+              ) : (
+                <Sun size={14} aria-hidden="true" />
+              )}
+              <span className="tl-theme-label">{theme === 'light' ? 'Dark' : 'Light'}</span>
             </button>
           </div>
         </header>
@@ -179,23 +241,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             role="dialog"
             aria-modal="true"
             aria-label="Navigation menu"
-            style={{
-              width: 264,
-              height: '100%',
-              background: 'var(--surface)',
-              borderRight: '1px solid var(--border)',
-              padding: 16,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 12,
-            }}
+            className="tl-mobile-drawer"
             onClick={(e) => e.stopPropagation()}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span className="tl-brand-mark">
-                <span className="tl-brand-glyph" aria-hidden="true">TL</span>
-                <span>TokenLoom</span>
-              </span>
+            <div className="tl-mobile-drawer-head">
+              <BrandMark />
               <button
                 type="button"
                 className="tl-btn tl-btn-quiet tl-btn-sm"
@@ -205,23 +255,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <X size={16} />
               </button>
             </div>
-            <nav className="tl-nav">
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const active = pathname === item.href;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`tl-nav-link${active ? ' active' : ''}`}
-                    aria-current={active ? 'page' : undefined}
-                  >
-                    <Icon size={17} aria-hidden="true" />
-                    <span>{item.label}</span>
-                  </Link>
-                );
-              })}
+            <nav className="tl-nav" aria-label="Mobile navigation">
+              {NAV_GROUPS.map((group) => (
+                <div className="tl-nav-group" key={group.label}>
+                  <div className="tl-nav-group-label">{group.label}</div>
+                  <div className="tl-nav-group-items">
+                    {group.items.map((item) => {
+                      const Icon = item.icon;
+                      const active = isActivePath(pathname, item.href);
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          className={`tl-nav-link${active ? ' active' : ''}`}
+                          aria-current={active ? 'page' : undefined}
+                        >
+                          <Icon size={17} aria-hidden="true" />
+                          <span>{item.label}</span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </nav>
+            <SidebarCard />
+            <div className="tl-sidebar-version">
+              v{health?.version || '0.1.0'} · MIT Open Source
+            </div>
           </div>
         </div>
       )}

@@ -9,6 +9,7 @@ import {
   CredentialNotice,
   PlanBadge,
 } from '@/components/StatusPrimitives';
+import { ProviderLogo } from '@/components/ProviderLogo';
 import { useTokenLoom } from '@/components/TokenLoomContext';
 import { PROVIDER_PRESETS, type ProviderPreset } from '@/lib/providers';
 import type { PlanTier, ProviderType, SanitizedProvider } from '@/lib/types';
@@ -261,33 +262,15 @@ export default function ProvidersPage() {
           const status = draft.testing
             ? 'testing'
             : configured?.status ?? 'not_connected';
-          const mark = preset?.mark || draft.name.slice(0, 2).toUpperCase();
           const type = configured?.type || preset?.type || 'custom';
           const models = configured?.models ?? [];
 
           return (
-            <article key={id} className="tl-card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <article key={id} className="tl-card tl-provider-card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span
-                    aria-hidden="true"
-                    style={{
-                      width: 34,
-                      height: 34,
-                      borderRadius: 8,
-                      background: 'var(--surface-subtle)',
-                      border: '1px solid var(--border)',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontFamily: 'var(--font-mono)',
-                      fontSize: 12,
-                      fontWeight: 700,
-                    }}
-                  >
-                    {mark}
-                  </span>
-                  <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 11, minWidth: 0 }}>
+                  <ProviderLogo providerId={id} providerType={type} name={draft.name} size={38} />
+                  <div style={{ minWidth: 0 }}>
                     <div style={{ fontWeight: 650 }}>{draft.name}</div>
                     <div className="tl-meta mono">{id}</div>
                   </div>
@@ -505,7 +488,16 @@ export default function ProvidersPage() {
                 {allDiscoveredModels.slice(0, 60).map((m) => (
                   <tr key={m.fullId}>
                     <td className="mono">{m.fullId}</td>
-                    <td>{m.providerName}</td>
+                    <td>
+                      <div className="tl-provider-cell">
+                        <ProviderLogo
+                          providerId={m.providerId}
+                          name={m.providerName}
+                          size={24}
+                        />
+                        <span>{m.providerName}</span>
+                      </div>
+                    </td>
                     <td>
                       <PlanBadge tier={m.tier} />
                     </td>
