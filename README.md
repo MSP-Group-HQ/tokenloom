@@ -31,6 +31,20 @@ Connect your official provider API keys and local model servers once, generate a
 
 ---
 
+## Highlights
+
+- **Dashboard overview:** grouped workspace sidebar, welcome header, four KPI cards, a smooth dual-axis usage chart (solid tokens / dashed requests) across `24h`, `7d`, `30d`, and `all`, searchable recent requests, and connected-provider cards with real provider logos.
+- **Models catalog (`/models`):** browse every discovered model from connected providers, filter by **All / Free / Paid / Local**, provider, or capability text, inspect context window and capability metadata where reported, and copy full `providerId/modelId` identifiers.
+- **Provider logos everywhere:** local SVG marks are rendered by a shared `ProviderLogo` component on Overview, Providers, Models, Unified API, Playground & Logs, and Install, with an initials fallback for custom providers.
+- **Free-first routing with cooldown:** `auto` requests try Free → Local → Paid candidates. If an auto-routed model returns HTTP `429`, it moves to the back of the automatic fallback order for 60 seconds so healthy alternatives are tried first. Explicit `providerId/modelId` requests are never reordered, cooled down, or silently redirected.
+- **Honest demo & metadata:** demo data covers a deterministic 30-day history and is clearly labeled as sample data. Missing pricing or capability metadata is shown as unavailable rather than guessed.
+
+### Provider logos & attribution
+
+Provider marks in `public/providers/*.svg` are local copies of icons from [lobehub/lobe-icons](https://github.com/lobehub/lobe-icons) (MIT License). All provider names and logos are trademarks of their respective owners and are used only to identify supported integrations; TokenLoom is not affiliated with or endorsed by them. Custom providers without a bundled mark fall back to accessible initials.
+
+---
+
 ## Honest Credential & Routing Boundaries
 
 - **Official APIs & local servers only:** TokenLoom connects exclusively via official provider API keys and local OpenAI-compatible endpoints (Ollama, LM Studio).

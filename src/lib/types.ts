@@ -33,6 +33,12 @@ export interface DiscoveredModel {
   providerName: string;
   tier: PlanTier;
   contextWindow?: number;
+  /** Optional capability metadata used for model selection hints. */
+  maxOutputTokens?: number;
+  supportsTools?: boolean;
+  supportsReasoning?: boolean;
+  supportsVision?: boolean;
+  openWeights?: boolean;
   available: boolean;
   inputCostPer1M?: number;
   outputCostPer1M?: number;

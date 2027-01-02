@@ -14,7 +14,16 @@ import {
   redactText,
   verifyApiKeyHash,
 } from '../src/lib/crypto';
-import { resolveRoutingCandidates } from '../src/lib/routing';
+import {
+  clearRouteCooldowns,
+  getRouteCooldownUntil,
+  ROUTE_COOLDOWN_MS,
+  runUnifiedChatCompletion,
+} from '../src/lib/gateway';
+import {
+  prioritizeCandidatesWithCooldowns,
+  resolveRoutingCandidates,
+} from '../src/lib/routing';
 import {
   compactStoreEvents,
   createEmptyStore,
@@ -224,6 +233,48 @@ describe('TokenLoom routing & analytics', () => {
     });
     assert.equal(decision.pricingAvailable, false);
     assert.ok(decision.strategyNote.includes('unavailable'));
+  });
+
+  it('moves cooling candidates behind ready ones without dropping fallbacks', () => {
+    const decision = resolveRoutingCandidates({
+      requestedModel: 'auto',
+      strategy: 'free-first',
+      providers,
+    });
+    const now = 1_000;
+    const reordered = prioritizeCandidatesWithCooldowns(
+      decision.candidates,
+      {
+        'groq/llama-3.3-70b-versatile': now + ROUTE_COOLDOWN_MS,
+        'ollama/llama3.2': now + ROUTE_COOLDOWN_MS + 5_000,
+      },
+      now,
+    );
+    assert.deepEqual(
+      reordered.map((c) => c.fullId),
+      [
+        'openai/gpt-4.1-mini',
+        'groq/llama-3.3-70b-versatile',
+        'ollama/llama3.2',
+      ],
+    );
+    const allCooling = prioritizeCandidatesWithCooldowns(
+      decision.candidates,
+      {
+        'groq/llama-3.3-70b-versatile': now + 20_000,
+        'ollama/llama3.2': now + 10_000,
+        'openai/gpt-4.1-mini': now + 30_000,
+      },
+      now,
+    );
+    assert.deepEqual(
+      allCooling.map((c) => c.fullId),
+      [
+        'ollama/llama3.2',
+        'groq/llama-3.3-70b-versatile',
+        'openai/gpt-4.1-mini',
+      ],
+    );
   });
 
   it('computes Millions total, plan split, and peak hour', () => {
@@ -486,6 +537,133 @@ describe('TokenLoom upstream adapters with mock HTTP server', () => {
     assert.equal(antRes.outputTokens, 7);
     const antChoice = (antRes.json?.choices as Array<{ message?: { content?: string } }>)[0];
     assert.equal(antChoice.message?.content, 'Anthropic reply (sys=Be brief)');
+  });
+});
+
+describe('TokenLoom auto-route rate-limit cooldown', () => {
+  const cooldownProviders: ProviderConfig[] = [
+    {
+      id: 'free-provider',
+      type: 'custom',
+      name: 'Free Example',
+      tier: 'free',
+      baseUrl: 'https://free.example/v1',
+      apiKey: 'sk-free',
+      enabled: true,
+      status: 'connected',
+      createdAt: '2026-12-29T00:00:00.000Z',
+      models: [
+        {
+          id: 'free-model',
+          fullId: 'free-provider/free-model',
+          providerId: 'free-provider',
+          providerName: 'Free Example',
+          tier: 'free',
+          available: true,
+        },
+      ],
+    },
+    {
+      id: 'paid-provider',
+      type: 'custom',
+      name: 'Paid Example',
+      tier: 'paid',
+      baseUrl: 'https://paid.example/v1',
+      apiKey: 'sk-paid',
+      enabled: true,
+      status: 'connected',
+      createdAt: '2026-12-29T00:00:00.000Z',
+      models: [
+        {
+          id: 'paid-model',
+          fullId: 'paid-provider/paid-model',
+          providerId: 'paid-provider',
+          providerName: 'Paid Example',
+          tier: 'paid',
+          available: true,
+        },
+      ],
+    },
+  ];
+
+  it('cools a rate-limited model for auto routes, skips it while healthy fallback exists, and never blocks explicit model requests', async () => {
+    const originalFetch = globalThis.fetch;
+    const calls: string[] = [];
+    clearRouteCooldowns();
+
+    globalThis.fetch = (async (input: string | URL | Request) => {
+      const url = String(input);
+      calls.push(url);
+      if (url.includes('free.example')) {
+        return new Response(
+          JSON.stringify({ error: { message: 'Rate limit reached for requests per minute' } }),
+          { status: 429, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          id: 'chatcmpl_fallback',
+          object: 'chat.completion',
+          model: 'paid-model',
+          choices: [
+            {
+              index: 0,
+              message: { role: 'assistant', content: 'Fallback reply' },
+              finish_reason: 'stop',
+            },
+          ],
+          usage: { prompt_tokens: 3, completion_tokens: 2, total_tokens: 5 },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    }) as typeof fetch;
+
+    try {
+      const first = await runUnifiedChatCompletion({
+        body: { model: 'auto', messages: [{ role: 'user', content: 'Hi' }] },
+        providers: cooldownProviders,
+        strategy: 'free-first',
+        persistTelemetry: false,
+      });
+      assert.equal(first.ok, true);
+      assert.equal(first.providerId, 'paid-provider');
+      assert.deepEqual(calls, [
+        'https://free.example/v1/chat/completions',
+        'https://paid.example/v1/chat/completions',
+      ]);
+
+      const cooldownUntil = getRouteCooldownUntil('free-provider/free-model');
+      assert.ok(cooldownUntil && cooldownUntil > Date.now());
+
+      calls.length = 0;
+      const second = await runUnifiedChatCompletion({
+        body: { model: 'auto', messages: [{ role: 'user', content: 'Again' }] },
+        providers: cooldownProviders,
+        strategy: 'free-first',
+        persistTelemetry: false,
+      });
+      assert.equal(second.ok, true);
+      assert.equal(second.providerId, 'paid-provider');
+      assert.deepEqual(calls, ['https://paid.example/v1/chat/completions']);
+
+      calls.length = 0;
+      const explicit = await runUnifiedChatCompletion({
+        body: {
+          model: 'free-provider/free-model',
+          messages: [{ role: 'user', content: 'Explicit' }],
+        },
+        providers: cooldownProviders,
+        strategy: 'free-first',
+        persistTelemetry: false,
+      });
+      assert.equal(explicit.ok, false);
+      assert.equal(explicit.statusCode, 429);
+      assert.equal(calls.length, 1);
+      assert.ok(calls[0].includes('free.example'));
+    } finally {
+      globalThis.fetch = originalFetch;
+      clearRouteCooldowns();
+    }
   });
 });
 

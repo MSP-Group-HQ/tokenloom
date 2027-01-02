@@ -1,8 +1,10 @@
 'use client';
 
 import React from 'react';
-import { CopyButton, CredentialNotice } from '@/components/StatusPrimitives';
+import { CopyButton, CredentialNotice, PlanBadge } from '@/components/StatusPrimitives';
+import { ProviderLogo } from '@/components/ProviderLogo';
 import { useTokenLoom } from '@/components/TokenLoomContext';
+import { PROVIDER_PRESETS } from '@/lib/providers';
 
 export default function InstallPage() {
   const { health } = useTokenLoom();
@@ -51,6 +53,33 @@ node bin/tokenloom.js status`;
         </pre>
         <div style={{ marginTop: 10 }}>
           <CopyButton value={localCliCommands} label="Copy CLI commands" />
+        </div>
+      </section>
+
+      <section className="tl-card" aria-labelledby="supported-providers-heading">
+        <h2 id="supported-providers-heading" className="tl-section-title">
+          Supported providers
+        </h2>
+        <p className="tl-meta" style={{ margin: '4px 0 14px' }}>
+          Connect official provider APIs or local OpenAI-compatible servers. Logos are shown for
+          each built-in provider preset.
+        </p>
+        <div className="tl-supported-grid">
+          {PROVIDER_PRESETS.map((preset) => (
+            <div className="tl-supported-item" key={preset.id}>
+              <ProviderLogo
+                providerId={preset.id}
+                providerType={preset.type}
+                name={preset.name}
+                size={34}
+              />
+              <div className="tl-supported-copy">
+                <div className="tl-supported-name">{preset.name}</div>
+                <div className="tl-meta">{preset.defaultTier === 'local' ? 'Local runtime' : `${preset.defaultTier === 'free' ? 'Free tier option' : 'Paid API'}`}</div>
+              </div>
+              <PlanBadge tier={preset.defaultTier} />
+            </div>
+          ))}
         </div>
       </section>
 
